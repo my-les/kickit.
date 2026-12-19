@@ -17,9 +17,12 @@ struct ContentView: View {
             .ignoresSafeArea()
             .sheet(isPresented: $showUnlockables) {
                 UnlockablesView()
+                    // Ensure SpriteKit under the sheet keeps a clean responder chain on dismiss.
+                    .interactiveDismissDisabled(false)
             }
-            .sheet(item: $sharePayload) { payload in
+            .sheet(item: $sharePayload, onDismiss: { sharePayload = nil }) { payload in
                 ShareCardShareSheet(payload: payload)
+                    .interactiveDismissDisabled(false)
             }
             .onReceive(NotificationCenter.default.publisher(for: .showUnlockables)) { _ in
                 showUnlockables = true
@@ -39,4 +42,6 @@ struct ContentView: View {
 
 extension Notification.Name {
     static let presentShareCard = Notification.Name("presentShareCard")
+    /// Posted by SwiftUI sheets when the user chooses Menu — active SpriteKit scene should exit to MainMenu.
+    static let requestReturnToMainMenu = Notification.Name("requestReturnToMainMenu")
 }

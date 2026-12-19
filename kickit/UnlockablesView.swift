@@ -45,21 +45,28 @@ struct UnlockablesView: View {
                 .padding(24)
             }
             .background(cream.ignoresSafeArea())
+            .navigationTitle("Unlocks")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Menu") { dismiss() }
+                        .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                        .foregroundStyle(ink)
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
-                        .font(.system(size: 15, weight: .semibold, design: .serif))
+                        .font(.system(size: 15, weight: .semibold, design: .monospaced))
                         .foregroundStyle(ink)
                 }
             }
         }
+        .presentationDragIndicator(.visible)
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("kickit.")
-                .font(.system(size: 34, weight: .bold, design: .serif))
+                .font(.system(size: 34, weight: .bold, design: .monospaced))
                 .foregroundStyle(ink)
             Text("Unlocks")
                 .font(.system(size: 14, weight: .medium, design: .monospaced))

@@ -49,6 +49,7 @@ class GameScene: SKScene {
 
     private var levelLabel: SKLabelNode!
     private var pauseButton: SKSpriteNode!
+    private var menuButton: SKLabelNode!
     private var isGamePaused: Bool = false
 
     private let baseEnemySpeed: CGFloat = 5
@@ -79,27 +80,66 @@ class GameScene: SKScene {
         setupPauseButton()
 
         bestScore = ProgressionStore.shared.bestScore
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleReturnToMainMenuRequest),
+            name: .requestReturnToMainMenu,
+            object: nil
+        )
+    }
+
+    override func willMove(from view: SKView) {
+        NotificationCenter.default.removeObserver(self, name: .requestReturnToMainMenu, object: nil)
+    }
+
+    @objc private func handleReturnToMainMenuRequest() {
+        // Only act if we are still the presented scene.
+        guard view?.scene === self else { return }
+        returnToMainMenu()
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first else { return }
         let location = touch.location(in: self)
 
+        // Always allow chrome controls (menu / pause / pause-sheet actions).
+        if isMenuControl(at: location) {
+            returnToMainMenu()
+            return
+        }
+
         if pauseButton.contains(location) {
             togglePauseGame()
-        } else {
-            switch gameState {
-            case .ready:
-                startGame()
-            case .playing:
-                if !isGamePaused {
-                    movePlayer(to: location)
-                    moveEnemies(to: location)
-                }
-            case .gameOver:
-                break
-            }
+            return
         }
+
+        if isGamePaused {
+            let tapped = nodes(at: location)
+            if tapped.contains(where: { $0.name == "pauseResume" }) {
+                togglePauseGame()
+            } else if tapped.contains(where: { $0.name == "pauseMenu" }) {
+                returnToMainMenu()
+            }
+            return
+        }
+
+        switch gameState {
+        case .ready:
+            startGame()
+        case .playing:
+            movePlayer(to: location)
+            moveEnemies(to: location)
+        case .gameOver:
+            break
+        }
+    }
+
+    private func isMenuControl(at location: CGPoint) -> Bool {
+        if menuButton != nil, menuButton.contains(location) {
+            return true
+        }
+        return nodes(at: location).contains(where: { $0.name == "menuButton" || $0.name == "menuHitPad" })
     }
 
     override func update(_ currentTime: TimeInterval) {
@@ -295,16 +335,41 @@ class GameScene: SKScene {
         updateGameSpeedAndSpawnRate(for: level)
     }
 
-        // Implement Pause Button
     private func setupPauseButton() {
         pauseButton = SKSpriteNode(imageNamed: "nodiddy")
         pauseButton.size = CGSize(width: 30, height: 30)
         pauseButton.position = CGPoint(x: size.width / 8, y: size.height / 8.5)
         pauseButton.zPosition = 100
+        pauseButton.name = "pauseButton"
         addChild(pauseButton)
+
+        // Subtle always-on menu exit (works in ready / playing / paused).
+        menuButton = SKLabelNode(text: "menu")
+        menuButton.fontName = "CourierNewPS-BoldMT"
+        menuButton.fontSize = 14
+        menuButton.fontColor = .lightGray
+        menuButton.horizontalAlignmentMode = .right
+        menuButton.verticalAlignmentMode = .center
+        menuButton.position = CGPoint(x: size.width - 24, y: size.height / 8.5)
+        menuButton.zPosition = 100
+        menuButton.name = "menuButton"
+        addChild(menuButton)
+
+        let menuHit = SKShapeNode(rectOf: CGSize(width: 64, height: 40), cornerRadius: 4)
+        menuHit.fillColor = .clear
+        menuHit.strokeColor = .clear
+        menuHit.position = .zero
+        menuHit.zPosition = -1
+        menuHit.name = "menuHitPad"
+        menuButton.addChild(menuHit)
     }
 
     private func togglePauseGame() {
+        // Only meaningful once a run has started; still allow unpause anytime.
+        if gameState == .ready && !isGamePaused {
+            return
+        }
+
         isGamePaused = !isGamePaused
 
         if isGamePaused {
@@ -318,98 +383,85 @@ class GameScene: SKScene {
         pauseButton.texture = SKTexture(imageNamed: "diddy")
         self.isPaused = true
 
+        childNode(withName: "pausedOverlay")?.removeFromParent()
+
+        let overlay = SKNode()
+        overlay.name = "pausedOverlay"
+        overlay.zPosition = 200
+
+        let dim = SKShapeNode(rectOf: CGSize(width: size.width * 2, height: size.height * 2))
+        dim.fillColor = UIColor.black.withAlphaComponent(0.45)
+        dim.strokeColor = .clear
+        dim.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        dim.zPosition = 0
+        overlay.addChild(dim)
+
         let pausedLabel = SKLabelNode(text: "PAUSED")
         pausedLabel.fontName = "CourierNewPS-BoldMT"
-        pausedLabel.fontSize = 40
-        pausedLabel.position = CGPoint(x: size.width / 2, y: size.height / 2)
-        pausedLabel.zPosition = 100
+        pausedLabel.fontSize = 36
+        pausedLabel.fontColor = .white
+        pausedLabel.position = CGPoint(x: size.width / 2, y: size.height / 2 + 40)
+        pausedLabel.zPosition = 1
         pausedLabel.name = "pausedLabel"
-        addChild(pausedLabel)
+        overlay.addChild(pausedLabel)
+
+        let resume = makePauseActionLabel(text: "resume", name: "pauseResume", y: size.height / 2 - 10)
+        overlay.addChild(resume)
+
+        let menu = makePauseActionLabel(text: "main menu", name: "pauseMenu", y: size.height / 2 - 55)
+        overlay.addChild(menu)
+
+        addChild(overlay)
+    }
+
+    private func makePauseActionLabel(text: String, name: String, y: CGFloat) -> SKNode {
+        let container = SKNode()
+        container.position = CGPoint(x: size.width / 2, y: y)
+        container.zPosition = 2
+        container.name = name
+
+        let pad = SKShapeNode(rectOf: CGSize(width: 180, height: 40), cornerRadius: 4)
+        pad.fillColor = .clear
+        pad.strokeColor = .clear
+        pad.name = name
+        container.addChild(pad)
+
+        let label = SKLabelNode(text: text)
+        label.fontName = "CourierNewPS-BoldMT"
+        label.fontSize = 18
+        label.fontColor = .white
+        label.verticalAlignmentMode = .center
+        label.name = name
+        container.addChild(label)
+        return container
     }
 
     private func resumeGame() {
         pauseButton.texture = SKTexture(imageNamed: "nodiddy")
         self.isPaused = false
-
-        if let pausedLabel = childNode(withName: "pausedLabel") {
-            pausedLabel.removeFromParent()
-        }
-    }
-
-    private func gameOver() {
-        gameState = .gameOver
-        removeAction(forKey: "enemyGenerator")
-
-        let result = ProgressionStore.shared.recordRun(score: score, time: elapsedTime)
-        bestScore = result.isNewBestScore ? score : ProgressionStore.shared.bestScore
-        bestTimeLabel?.text = "Best: \(ProgressionStore.shared.bestTimeFormatted)"
-
-        // Only push new personal bests to Game Center (queued if not authenticated yet).
-        if result.isNewBestTime {
-            GameCenterManager.shared.reportBestTime(elapsedTime)
-        }
-        if result.isNewBestScore {
-            GameCenterManager.shared.reportBestScore(score)
-        }
-
-        showAlert(runResult: result)
-        prepareGame()
-    }
-
-    private func showAlert(runResult: RunResult) {
-        guard let root = self.view?.window?.rootViewController else { return }
-
-        var presenter = root
-        while let presented = presenter.presentedViewController {
-            presenter = presented
-        }
-
-        let bestLine = "Best score: \(ProgressionStore.shared.bestScore)\nBest time: \(ProgressionStore.shared.bestTimeFormatted)"
-        var message = "Your score: \(runResult.score)\nTime: \(format(timeInterval: runResult.time))\n\(bestLine)"
-        if !runResult.newlyUnlockedIDs.isEmpty {
-            message += "\n\nNew unlock\(runResult.newlyUnlockedIDs.count > 1 ? "s" : "") ready in Unlocks."
-        }
-
-        let title = runResult.isPersonalBest ? "Personal Best" : "Crashed Out"
-        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-
-        let payload = ShareCardPayload(
-            score: runResult.score,
-            timeFormatted: ProgressionStore.format(timeInterval: runResult.time),
-            bestScore: ProgressionStore.shared.bestScore,
-            bestTimeFormatted: ProgressionStore.shared.bestTimeFormatted,
-            isNewBestScore: runResult.isNewBestScore,
-            isNewBestTime: runResult.isNewBestTime
-        )
-
-        let shareAction = UIAlertAction(title: "Share Card", style: .default) { _ in
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
-                NotificationCenter.default.post(name: .presentShareCard, object: payload)
-            }
-        }
-
-        let retryAction = UIAlertAction(title: "Try Again", style: .default) { _ in
-            self.startGame()
-        }
-
-        alert.addAction(shareAction)
-        alert.addAction(retryAction)
-        alert.addAction(UIAlertAction(title: "Main Menu", style: .default) { _ in
-            self.returnToMainMenu()
-        })
-
-        // Prefer sharing on a new personal best.
-        if runResult.isPersonalBest {
-            alert.preferredAction = shareAction
-        }
-
-        presenter.present(alert, animated: true)
+        childNode(withName: "pausedOverlay")?.removeFromParent()
+        childNode(withName: "pausedLabel")?.removeFromParent()
     }
 
     private func returnToMainMenu() {
+        // Unfreeze first so the transition / cleanup can run.
+        isGamePaused = false
+        self.isPaused = false
+        childNode(withName: "pausedOverlay")?.removeFromParent()
+
+        removeAction(forKey: "enemyGenerator")
+        removeAllActions()
+        backgroundMusicPlayer?.stop()
+        backgroundMusicPlayer = nil
+
+        // Dismiss game-over alerts / sheets hosted on the root controller.
+        if let root = view?.window?.rootViewController, root.presentedViewController != nil {
+            root.dismiss(animated: false)
+        }
+
         let mainMenuScene = MainMenuScene(size: size)
         mainMenuScene.scaleMode = .resizeFill
-        view?.presentScene(mainMenuScene, transition: .fade(withDuration: 0.4))
+        view?.presentScene(mainMenuScene, transition: .flipHorizontal(withDuration: 0.5))
     }
 
     private func generateEnemies(for level: Int) {

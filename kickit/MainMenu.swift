@@ -14,40 +14,48 @@ extension Notification.Name {
 
 class MainMenuScene: SKScene {
 
-    private let cream = UIColor(red: 0.97, green: 0.96, blue: 0.94, alpha: 1)
-    private let ink = UIColor(white: 0.12, alpha: 1)
-    private let muted = UIColor(white: 0.45, alpha: 1)
-    private let accent = UIColor(red: 0.12, green: 0.45, blue: 0.28, alpha: 1)
-
     override func didMove(to view: SKView) {
-        backgroundColor = cream
+        backgroundColor = .black
         removeAllChildren()
 
+        // Create the title label (original styling)
         let titleLabel = SKLabelNode(text: "kickit.")
-        titleLabel.fontName = "Georgia-Bold"
-        titleLabel.fontSize = 42
-        titleLabel.fontColor = ink
-        titleLabel.position = CGPoint(x: size.width / 2, y: size.height / 2 + 120)
+        titleLabel.fontName = "CourierNewPS-BoldMT"
+        titleLabel.fontSize = 35
+        titleLabel.fontColor = .white
+        titleLabel.position = CGPoint(x: size.width / 2, y: size.height / 2 + 100)
         addChild(titleLabel)
 
+        // Create the subtitle (original styling)
         let subtitleLabel = SKLabelNode(text: "chase the money")
         subtitleLabel.fontName = "CourierNewPS-BoldMT"
-        subtitleLabel.fontSize = 14
-        subtitleLabel.fontColor = accent
-        subtitleLabel.position = CGPoint(x: size.width / 2, y: size.height / 2 + 88)
+        subtitleLabel.fontSize = 20
+        subtitleLabel.fontColor = .green
+        subtitleLabel.position = CGPoint(x: size.width / 2, y: size.height / 2 + 80)
         addChild(subtitleLabel)
 
-        addChild(createButton(withText: "play", name: "playButton", position: CGPoint(x: size.width / 2, y: size.height / 2 + 20)))
-        addChild(createButton(withText: "unlocks", name: "unlocksButton", position: CGPoint(x: size.width / 2, y: size.height / 2 - 40)))
-        addChild(createButton(withText: "high scores", name: "highScoresButton", position: CGPoint(x: size.width / 2, y: size.height / 2 - 100)))
-        addChild(createButton(withText: "about", name: "aboutButton", position: CGPoint(x: size.width / 2, y: size.height / 2 - 160)))
+        // Create the Play button
+        let playButton = createButton(withText: "play", name: "playButton", position: CGPoint(x: size.width / 2, y: size.height / 2))
+        addChild(playButton)
+
+        // Unlocks (new) — same button style as the original menu
+        let unlocksButton = createButton(withText: "unlocks", name: "unlocksButton", position: CGPoint(x: size.width / 2, y: size.height / 2 - 60))
+        addChild(unlocksButton)
+
+        // Create the High Scores button
+        let highScoresButton = createButton(withText: "high scores", name: "highScoresButton", position: CGPoint(x: size.width / 2, y: size.height / 2 - 120))
+        addChild(highScoresButton)
+
+        // Create the About button
+        let aboutButton = createButton(withText: "about", name: "aboutButton", position: CGPoint(x: size.width / 2, y: size.height / 2 - 180))
+        addChild(aboutButton)
     }
 
     private func createButton(withText text: String, name: String, position: CGPoint) -> SKLabelNode {
         let button = SKLabelNode(text: text)
         button.fontName = "CourierNewPS-BoldMT"
-        button.fontSize = 18
-        button.fontColor = ink
+        button.fontSize = 20
+        button.fontColor = .darkGray
         button.position = position
         button.name = name
         return button
@@ -64,7 +72,7 @@ class MainMenuScene: SKScene {
                 let game = GameScene(gameCenterManager: GameCenterManager.shared)
                 game.size = size
                 game.scaleMode = .resizeFill
-                view?.presentScene(game, transition: .fade(withDuration: 0.4))
+                view?.presentScene(game, transition: .flipHorizontal(withDuration: 0.5))
 
             case "unlocksButton":
                 NotificationCenter.default.post(name: .showUnlockables, object: nil)
@@ -96,7 +104,7 @@ class MainMenuScene: SKScene {
             case "highScoresButton":
                 let scores = HighscoreScene(size: size)
                 scores.scaleMode = .resizeFill
-                view?.presentScene(scores, transition: .fade(withDuration: 0.35))
+                view?.presentScene(scores, transition: .flipHorizontal(withDuration: 0.5))
 
             default:
                 break
@@ -108,8 +116,11 @@ class MainMenuScene: SKScene {
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "OK", style: .default))
 
-        if let viewController = view?.window?.rootViewController {
-            viewController.present(alert, animated: true)
+        guard let root = view?.window?.rootViewController else { return }
+        var presenter = root
+        while let presented = presenter.presentedViewController {
+            presenter = presented
         }
+        presenter.present(alert, animated: true)
     }
 }

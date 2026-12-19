@@ -36,7 +36,7 @@ struct ShareCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("kickit.")
-                .font(.system(size: 42, weight: .bold, design: .serif))
+                .font(.system(size: 42, weight: .bold, design: .monospaced))
                 .foregroundStyle(ink)
                 .padding(.bottom, 8)
 
@@ -88,7 +88,7 @@ struct ShareCardView: View {
                     .foregroundStyle(muted)
                 Spacer()
                 Text("kickit")
-                    .font(.system(size: 12, weight: .semibold, design: .serif))
+                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
                     .foregroundStyle(ink)
             }
         }
@@ -134,7 +134,7 @@ struct ShareCardShareSheet: View {
                             preview: SharePreview("kickit.", image: Image(uiImage: renderedImage))
                         ) {
                             Text("Share card")
-                                .font(.system(size: 16, weight: .semibold, design: .serif))
+                                .font(.system(size: 16, weight: .semibold, design: .monospaced))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 16)
                                 .foregroundStyle(Color(red: 0.97, green: 0.96, blue: 0.94))
@@ -146,7 +146,17 @@ struct ShareCardShareSheet: View {
                     Button("Close") { dismiss() }
                         .font(.system(size: 14, weight: .medium, design: .monospaced))
                         .foregroundStyle(Color(red: 0.42, green: 0.42, blue: 0.40))
-                        .padding(.bottom, 24)
+                        .padding(.bottom, 8)
+
+                    Button("Main Menu") {
+                        dismiss()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                            NotificationCenter.default.post(name: .requestReturnToMainMenu, object: nil)
+                        }
+                    }
+                    .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Color(red: 0.10, green: 0.10, blue: 0.10))
+                    .padding(.bottom, 24)
                 }
                 .padding(.top, 24)
                 .frame(maxWidth: .infinity)
@@ -154,7 +164,23 @@ struct ShareCardShareSheet: View {
             .background(Color(red: 0.97, green: 0.96, blue: 0.94).ignoresSafeArea())
             .navigationTitle("Share")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Menu") {
+                        dismiss()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                            NotificationCenter.default.post(name: .requestReturnToMainMenu, object: nil)
+                        }
+                    }
+                    .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                        .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                }
+            }
         }
+        .presentationDragIndicator(.visible)
         .onAppear {
             renderedImage = ShareCardRenderer.renderImage(for: payload)
         }

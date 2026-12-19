@@ -12,42 +12,37 @@ import GameKit
 final class HighscoreScene: SKScene {
 
     private let store = ProgressionStore.shared
-    private let ink = UIColor(white: 0.12, alpha: 1)
-    private let muted = UIColor(white: 0.45, alpha: 1)
-    private let cream = UIColor(red: 0.97, green: 0.96, blue: 0.94, alpha: 1)
 
     override func didMove(to view: SKView) {
-        backgroundColor = cream
+        backgroundColor = .black
         removeAllChildren()
         buildUI()
     }
 
     private func buildUI() {
-        let title = label("kickit.", size: 32, color: ink, name: nil)
-        title.fontName = "Georgia-Bold"
-        title.position = CGPoint(x: size.width / 2, y: size.height * 0.78)
+        let title = label("kickit.", size: 35, color: .white, name: nil)
+        title.position = CGPoint(x: size.width / 2, y: size.height / 2 + 140)
         addChild(title)
 
-        let subtitle = label("HIGH SCORES", size: 12, color: muted, name: nil)
-        subtitle.fontName = "CourierNewPS-BoldMT"
-        subtitle.position = CGPoint(x: size.width / 2, y: size.height * 0.72)
+        let subtitle = label("high scores", size: 20, color: .green, name: nil)
+        subtitle.position = CGPoint(x: size.width / 2, y: size.height / 2 + 110)
         addChild(subtitle)
 
-        let bestScore = label("Best score  \(store.bestScore)", size: 16, color: ink, name: nil)
-        bestScore.position = CGPoint(x: size.width / 2, y: size.height * 0.58)
+        let bestScore = label("best score  \(store.bestScore)", size: 16, color: .white, name: nil)
+        bestScore.position = CGPoint(x: size.width / 2, y: size.height / 2 + 40)
         addChild(bestScore)
 
-        let bestTime = label("Best time  \(store.bestTimeFormatted)", size: 16, color: ink, name: nil)
-        bestTime.position = CGPoint(x: size.width / 2, y: size.height * 0.52)
+        let bestTime = label("best time  \(store.bestTimeFormatted)", size: 16, color: .white, name: nil)
+        bestTime.position = CGPoint(x: size.width / 2, y: size.height / 2 + 10)
         addChild(bestTime)
 
-        let runs = label("Runs  \(store.totalRuns)   ·   Points  \(store.totalPoints)", size: 13, color: muted, name: nil)
-        runs.position = CGPoint(x: size.width / 2, y: size.height * 0.46)
+        let runs = label("runs  \(store.totalRuns)   ·   points  \(store.totalPoints)", size: 14, color: .darkGray, name: nil)
+        runs.position = CGPoint(x: size.width / 2, y: size.height / 2 - 20)
         addChild(runs)
 
-        addChild(button(text: "time leaderboard", name: "timeBoard", y: size.height * 0.34))
-        addChild(button(text: "score leaderboard", name: "scoreBoard", y: size.height * 0.26))
-        addChild(button(text: "back", name: "back", y: size.height * 0.14))
+        addChild(makeTappableButton(text: "time leaderboard", name: "timeBoard", y: size.height / 2 - 80))
+        addChild(makeTappableButton(text: "score leaderboard", name: "scoreBoard", y: size.height / 2 - 130))
+        addChild(makeTappableButton(text: "back", name: "back", y: size.height / 2 - 190))
     }
 
     private func label(_ text: String, size: CGFloat, color: UIColor, name: String?) -> SKLabelNode {
@@ -59,10 +54,24 @@ final class HighscoreScene: SKScene {
         return node
     }
 
-    private func button(text: String, name: String, y: CGFloat) -> SKLabelNode {
-        let node = label(text, size: 16, color: ink, name: name)
-        node.position = CGPoint(x: size.width / 2, y: y)
-        return node
+    /// Label + invisible hit pad so small text stays easy to tap.
+    private func makeTappableButton(text: String, name: String, y: CGFloat) -> SKNode {
+        let container = SKNode()
+        container.name = name
+        container.position = CGPoint(x: size.width / 2, y: y)
+        container.zPosition = 10
+
+        let hitPad = SKShapeNode(rectOf: CGSize(width: min(size.width * 0.8, 280), height: 44), cornerRadius: 4)
+        hitPad.fillColor = .clear
+        hitPad.strokeColor = .clear
+        hitPad.name = name
+        container.addChild(hitPad)
+
+        let textNode = label(text, size: 20, color: .darkGray, name: name)
+        textNode.verticalAlignmentMode = .center
+        container.addChild(textNode)
+
+        return container
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -73,15 +82,22 @@ final class HighscoreScene: SKScene {
             switch node.name {
             case "timeBoard":
                 GameCenterManager.shared.showBestTimeLeaderboard()
+                return
             case "scoreBoard":
                 GameCenterManager.shared.showBestScoreLeaderboard()
+                return
             case "back":
-                let menu = MainMenuScene(size: size)
-                menu.scaleMode = .resizeFill
-                view?.presentScene(menu, transition: .fade(withDuration: 0.35))
+                returnToMainMenu()
+                return
             default:
                 break
             }
         }
+    }
+
+    private func returnToMainMenu() {
+        let menu = MainMenuScene(size: size)
+        menu.scaleMode = .resizeFill
+        view?.presentScene(menu, transition: .flipHorizontal(withDuration: 0.5))
     }
 }
