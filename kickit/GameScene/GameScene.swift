@@ -15,6 +15,8 @@ class GameScene: SKScene {
     }
 
     private let radius: CGFloat = 10
+    /// Fixed collision size so emoji skins do not change the hitbox.
+    private let playerHitboxSize: CGFloat = 28
     private let playerAnimationDuration = 0.3
     private let enemySpeed: CGFloat = 5 // points per second
 
@@ -485,12 +487,22 @@ class GameScene: SKScene {
         return String(format: "%02d:%02d.%03d", minutes, seconds, milliseconds)
     }
 
+
+    private var playerHitbox: CGRect {
+        CGRect(
+            x: player.position.x - playerHitboxSize / 2,
+            y: player.position.y - playerHitboxSize / 2,
+            width: playerHitboxSize,
+            height: playerHitboxSize
+        )
+    }
+
     private func checkCollisions() {
         var enemiesToRemove: [SKLabelNode] = []
 
         for enemy in enemies {
             // Check collision with player
-            if player.frame.intersects(enemy.frame) {
+            if playerHitbox.intersects(enemy.frame) {
                 if enemy.text == "💵" { // Dollar bill emoji
                     updateScoreForDollarBill()
                     showCash(at: enemy.position)
@@ -523,7 +535,7 @@ class GameScene: SKScene {
         }
 
         // Check collision with salad power-up
-        if let salad = saladPowerUp, player.frame.intersects(salad.frame) {
+        if let salad = saladPowerUp, playerHitbox.intersects(salad.frame) {
             collectSaladPowerUp()
         }
 
@@ -630,9 +642,13 @@ class GameScene: SKScene {
         }
 
         do {
-            backgroundMusicPlayer = try AVAudioPlayer(contentsOf: musicURL)
-            backgroundMusicPlayer?.numberOfLoops = -1
-            backgroundMusicPlayer?.play()
+            let player = try AVAudioPlayer(contentsOf: musicURL)
+            player.enableRate = true
+            player.rate = track.playbackRate
+            player.numberOfLoops = -1
+            player.prepareToPlay()
+            player.play()
+            backgroundMusicPlayer = player
         } catch {
             print("Could not load background music: \(error)")
         }

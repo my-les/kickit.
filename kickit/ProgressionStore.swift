@@ -26,8 +26,11 @@ struct MusicTrack: Identifiable, Equatable {
     let id: String
     let name: String
     /// Bundle resource name without extension. Nil = silence.
+    /// Swap this (or drop in a dedicated MP3) when custom tracks land.
     let resourceName: String?
     let fileExtension: String
+    /// Playback rate for AVAudioPlayer (`enableRate = true`). 1.0 = normal.
+    let playbackRate: Float
     let unlockHint: String
     let requirement: UnlockRequirement
 }
@@ -69,7 +72,6 @@ final class ProgressionStore: ObservableObject {
         static let totalPoints = "totalPoints"
         static let selectedCharacter = "selectedCharacterID"
         static let selectedMusic = "selectedMusicTrackID"
-        static let seenUnlockIDs = "seenUnlockIDs"
     }
 
     @Published private(set) var bestScore: Int
@@ -88,7 +90,7 @@ final class ProgressionStore: ObservableObject {
         PlayableCharacter(
             id: "shadow",
             name: "Shadow",
-            emoji: "🥷",
+            emoji: "🥷🏾",
             spriteAssetName: nil,
             unlockHint: "Starter",
             requirement: .always
@@ -133,6 +135,7 @@ final class ProgressionStore: ObservableObject {
             name: "Classic",
             resourceName: "backgroundMusic",
             fileExtension: "mp3",
+            playbackRate: 1.0,
             unlockHint: "Starter",
             requirement: .always
         ),
@@ -142,14 +145,17 @@ final class ProgressionStore: ObservableObject {
             // Existing alternate MP3 in the bundle — rename/swap freely later.
             resourceName: "ssstik.io_1707009166623",
             fileExtension: "mp3",
+            playbackRate: 1.0,
             unlockHint: UnlockRequirement.totalRuns(5).hint,
             requirement: .totalRuns(5)
         ),
         MusicTrack(
             id: "munyun",
-            name: "Munyun",
-            resourceName: "money",
+            name: "Munyun (Sped Up)",
+            // Distinct mode of the main theme at 1.15x. Swap resourceName for a custom MP3 later.
+            resourceName: "backgroundMusic",
             fileExtension: "mp3",
+            playbackRate: 1.15,
             unlockHint: UnlockRequirement.bestScore(40).hint,
             requirement: .bestScore(40)
         )

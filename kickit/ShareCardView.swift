@@ -106,33 +106,6 @@ enum ShareCardRenderer {
         renderer.scale = 3
         return renderer.uiImage
     }
-
-    @MainActor
-    static func presentShareSheet(payload: ShareCardPayload, from presenter: UIViewController?) {
-        guard let presenter else { return }
-
-        let image = renderImage(for: payload)
-        let appLink = "https://apps.apple.com/app/kickit/id1254777556"
-        var items: [Any] = [
-            "\(payload.headline) on kickit. — \(payload.score) pts · \(payload.timeFormatted)\n\(appLink)"
-        ]
-        if let image {
-            items.insert(image, at: 0)
-        }
-
-        let activity = UIActivityViewController(activityItems: items, applicationActivities: nil)
-        if let pop = activity.popoverPresentationController {
-            pop.sourceView = presenter.view
-            pop.sourceRect = CGRect(
-                x: presenter.view.bounds.midX,
-                y: presenter.view.bounds.midY,
-                width: 0,
-                height: 0
-            )
-            pop.permittedArrowDirections = []
-        }
-        presenter.present(activity, animated: true)
-    }
 }
 
 /// SwiftUI wrapper used when sharing from a SwiftUI context (ShareLink).
@@ -144,35 +117,40 @@ struct ShareCardShareSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 28) {
-                ShareCardView(payload: payload)
-                    .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
-                    .shadow(color: .black.opacity(0.08), radius: 18, y: 8)
-                    .scaleEffect(0.82)
+            ScrollView {
+                VStack(spacing: 28) {
+                    ShareCardView(payload: payload)
+                        .clipShape(RoundedRectangle(cornerRadius: 2, style: .continuous))
+                        .shadow(color: .black.opacity(0.08), radius: 18, y: 8)
+                        .frame(maxWidth: 390)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 16)
 
-                if let renderedImage,
-                   let data = renderedImage.pngData() {
-                    let file = ShareableImage(data: data, filename: "kickit-score.png")
-                    ShareLink(
-                        item: file,
-                        preview: SharePreview("kickit.", image: Image(uiImage: renderedImage))
-                    ) {
-                        Text("Share card")
-                            .font(.system(size: 16, weight: .semibold, design: .serif))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .foregroundStyle(Color(red: 0.97, green: 0.96, blue: 0.94))
-                            .background(Color(red: 0.10, green: 0.10, blue: 0.10))
+                    if let renderedImage,
+                       let data = renderedImage.pngData() {
+                        let file = ShareableImage(data: data, filename: "kickit-score.png")
+                        ShareLink(
+                            item: file,
+                            preview: SharePreview("kickit.", image: Image(uiImage: renderedImage))
+                        ) {
+                            Text("Share card")
+                                .font(.system(size: 16, weight: .semibold, design: .serif))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 16)
+                                .foregroundStyle(Color(red: 0.97, green: 0.96, blue: 0.94))
+                                .background(Color(red: 0.10, green: 0.10, blue: 0.10))
+                        }
+                        .padding(.horizontal, 28)
                     }
-                    .padding(.horizontal, 28)
-                }
 
-                Button("Close") { dismiss() }
-                    .font(.system(size: 14, weight: .medium, design: .monospaced))
-                    .foregroundStyle(Color(red: 0.42, green: 0.42, blue: 0.40))
+                    Button("Close") { dismiss() }
+                        .font(.system(size: 14, weight: .medium, design: .monospaced))
+                        .foregroundStyle(Color(red: 0.42, green: 0.42, blue: 0.40))
+                        .padding(.bottom, 24)
+                }
+                .padding(.top, 24)
+                .frame(maxWidth: .infinity)
             }
-            .padding(.top, 24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(red: 0.97, green: 0.96, blue: 0.94).ignoresSafeArea())
             .navigationTitle("Share")
             .navigationBarTitleDisplayMode(.inline)
