@@ -103,7 +103,28 @@ class GameScene: SKScene {
         guard let touch = touches.first else { return }
         let location = touch.location(in: self)
 
-        // Always allow chrome controls (menu / pause / pause-sheet actions).
+        // Pause overlay must receive taps while gameplay is frozen (speed = 0).
+        if isGamePaused {
+            let tapped = nodes(at: location)
+            if tapped.contains(where: { $0.name == "pauseResume" }) {
+                togglePauseGame()
+                return
+            }
+            if tapped.contains(where: { $0.name == "pauseMenu" }) {
+                returnToMainMenu()
+                return
+            }
+            if pauseButton.contains(location) {
+                togglePauseGame()
+                return
+            }
+            if isMenuControl(at: location) {
+                returnToMainMenu()
+                return
+            }
+            return
+        }
+
         if isMenuControl(at: location) {
             returnToMainMenu()
             return
@@ -111,16 +132,6 @@ class GameScene: SKScene {
 
         if pauseButton.contains(location) {
             togglePauseGame()
-            return
-        }
-
-        if isGamePaused {
-            let tapped = nodes(at: location)
-            if tapped.contains(where: { $0.name == "pauseResume" }) {
-                togglePauseGame()
-            } else if tapped.contains(where: { $0.name == "pauseMenu" }) {
-                returnToMainMenu()
-            }
             return
         }
 
@@ -339,11 +350,10 @@ class GameScene: SKScene {
         pauseButton = SKSpriteNode(imageNamed: "nodiddy")
         pauseButton.size = CGSize(width: 30, height: 30)
         pauseButton.position = CGPoint(x: size.width / 8, y: size.height / 8.5)
-        pauseButton.zPosition = 100
+        pauseButton.zPosition = 10_000
         pauseButton.name = "pauseButton"
         addChild(pauseButton)
 
-        // Subtle always-on menu exit (works in ready / playing / paused).
         menuButton = SKLabelNode(text: "menu")
         menuButton.fontName = "CourierNewPS-BoldMT"
         menuButton.fontSize = 14
@@ -351,11 +361,11 @@ class GameScene: SKScene {
         menuButton.horizontalAlignmentMode = .right
         menuButton.verticalAlignmentMode = .center
         menuButton.position = CGPoint(x: size.width - 24, y: size.height / 8.5)
-        menuButton.zPosition = 100
+        menuButton.zPosition = 10_000
         menuButton.name = "menuButton"
         addChild(menuButton)
 
-        let menuHit = SKShapeNode(rectOf: CGSize(width: 64, height: 40), cornerRadius: 4)
+        let menuHit = SKShapeNode(rectOf: CGSize(width: 72, height: 44), cornerRadius: 4)
         menuHit.fillColor = .clear
         menuHit.strokeColor = .clear
         menuHit.position = .zero
@@ -365,7 +375,6 @@ class GameScene: SKScene {
     }
 
     private func togglePauseGame() {
-        // Only meaningful once a run has started; still allow unpause anytime.
         if gameState == .ready && !isGamePaused {
             return
         }
@@ -381,56 +390,85 @@ class GameScene: SKScene {
 
     private func pauseGame() {
         pauseButton.texture = SKTexture(imageNamed: "diddy")
-        self.isPaused = true
+
+        // Do NOT set `self.isPaused = true` — that blocks touch delivery and
+        // makes interactive pause UI unreliable. Freeze actions via speed instead.
+        self.speed = 0
+        physicsWorld.speed = 0
+        backgroundMusicPlayer?.pause()
 
         childNode(withName: "pausedOverlay")?.removeFromParent()
 
         let overlay = SKNode()
         overlay.name = "pausedOverlay"
-        overlay.zPosition = 200
+        overlay.zPosition = 20_000
+        overlay.alpha = 1.0
+        overlay.isHidden = false
+        overlay.isPaused = false
 
-        let dim = SKShapeNode(rectOf: CGSize(width: size.width * 2, height: size.height * 2))
-        dim.fillColor = UIColor.black.withAlphaComponent(0.45)
+        let dim = SKShapeNode(rectOf: CGSize(width: max(size.width, 1) * 2, height: max(size.height, 1) * 2))
+        dim.fillColor = UIColor.black.withAlphaComponent(0.72)
         dim.strokeColor = .clear
         dim.position = CGPoint(x: size.width / 2, y: size.height / 2)
         dim.zPosition = 0
+        dim.name = "pauseDim"
         overlay.addChild(dim)
 
         let pausedLabel = SKLabelNode(text: "PAUSED")
         pausedLabel.fontName = "CourierNewPS-BoldMT"
-        pausedLabel.fontSize = 36
+        pausedLabel.fontSize = 40
         pausedLabel.fontColor = .white
-        pausedLabel.position = CGPoint(x: size.width / 2, y: size.height / 2 + 40)
-        pausedLabel.zPosition = 1
+        pausedLabel.verticalAlignmentMode = .center
+        pausedLabel.horizontalAlignmentMode = .center
+        pausedLabel.position = CGPoint(x: size.width / 2, y: size.height / 2 + 70)
+        pausedLabel.zPosition = 2
+        pausedLabel.alpha = 1.0
         pausedLabel.name = "pausedLabel"
         overlay.addChild(pausedLabel)
 
-        let resume = makePauseActionLabel(text: "resume", name: "pauseResume", y: size.height / 2 - 10)
-        overlay.addChild(resume)
-
-        let menu = makePauseActionLabel(text: "main menu", name: "pauseMenu", y: size.height / 2 - 55)
-        overlay.addChild(menu)
+        overlay.addChild(makePauseActionButton(
+            text: "resume",
+            name: "pauseResume",
+            color: UIColor(red: 0.20, green: 0.80, blue: 0.35, alpha: 1),
+            y: size.height / 2 + 10
+        ))
+        overlay.addChild(makePauseActionButton(
+            text: "main menu",
+            name: "pauseMenu",
+            color: .white,
+            y: size.height / 2 - 50
+        ))
 
         addChild(overlay)
+        pauseButton.zPosition = 20_001
+        menuButton.zPosition = 20_001
     }
 
-    private func makePauseActionLabel(text: String, name: String, y: CGFloat) -> SKNode {
+    private func makePauseActionButton(text: String, name: String, color: UIColor, y: CGFloat) -> SKNode {
         let container = SKNode()
         container.position = CGPoint(x: size.width / 2, y: y)
-        container.zPosition = 2
+        container.zPosition = 3
         container.name = name
+        container.alpha = 1.0
+        container.isHidden = false
+        container.isPaused = false
 
-        let pad = SKShapeNode(rectOf: CGSize(width: 180, height: 40), cornerRadius: 4)
-        pad.fillColor = .clear
-        pad.strokeColor = .clear
+        let pad = SKShapeNode(rectOf: CGSize(width: 220, height: 48), cornerRadius: 6)
+        pad.fillColor = UIColor.white.withAlphaComponent(0.10)
+        pad.strokeColor = color.withAlphaComponent(0.95)
+        pad.lineWidth = 1.5
+        pad.zPosition = 0
         pad.name = name
         container.addChild(pad)
 
         let label = SKLabelNode(text: text)
         label.fontName = "CourierNewPS-BoldMT"
-        label.fontSize = 18
-        label.fontColor = .white
+        label.fontSize = 22
+        label.fontColor = color
         label.verticalAlignmentMode = .center
+        label.horizontalAlignmentMode = .center
+        label.zPosition = 1
+        label.alpha = 1.0
         label.name = name
         container.addChild(label)
         return container
@@ -438,14 +476,19 @@ class GameScene: SKScene {
 
     private func resumeGame() {
         pauseButton.texture = SKTexture(imageNamed: "nodiddy")
+        self.speed = 1
+        physicsWorld.speed = 1
         self.isPaused = false
         childNode(withName: "pausedOverlay")?.removeFromParent()
-        childNode(withName: "pausedLabel")?.removeFromParent()
+        backgroundMusicPlayer?.play()
+        pauseButton.zPosition = 10_000
+        menuButton.zPosition = 10_000
     }
 
     private func returnToMainMenu() {
-        // Unfreeze first so the transition / cleanup can run.
         isGamePaused = false
+        self.speed = 1
+        physicsWorld.speed = 1
         self.isPaused = false
         childNode(withName: "pausedOverlay")?.removeFromParent()
 
@@ -454,7 +497,6 @@ class GameScene: SKScene {
         backgroundMusicPlayer?.stop()
         backgroundMusicPlayer = nil
 
-        // Dismiss game-over alerts / sheets hosted on the root controller.
         if let root = view?.window?.rootViewController, root.presentedViewController != nil {
             root.dismiss(animated: false)
         }

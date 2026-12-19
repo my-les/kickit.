@@ -36,18 +36,18 @@ struct ShareCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("kickit.")
-                .font(.system(size: 42, weight: .bold, design: .monospaced))
+                .font(.custom("CourierNewPS-BoldMT", size: 42))
                 .foregroundStyle(ink)
                 .padding(.bottom, 8)
 
             Text("chase the money")
-                .font(.system(size: 14, weight: .medium, design: .monospaced))
+                .font(.custom("CourierNewPSMT", size: 14))
                 .tracking(1.5)
                 .foregroundStyle(muted)
                 .padding(.bottom, 36)
 
             Text(payload.headline)
-                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                .font(.custom("CourierNewPS-BoldMT", size: 13))
                 .tracking(1.2)
                 .textCase(.uppercase)
                 .foregroundStyle(muted)
@@ -56,19 +56,19 @@ struct ShareCardView: View {
             HStack(alignment: .firstTextBaseline, spacing: 28) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Score")
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                        .font(.custom("CourierNewPSMT", size: 12))
                         .foregroundStyle(muted)
                     Text("\(payload.score)")
-                        .font(.system(size: 48, weight: .bold, design: .serif))
+                        .font(.custom("CourierNewPS-BoldMT", size: 48))
                         .foregroundStyle(ink)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Time")
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
+                        .font(.custom("CourierNewPSMT", size: 12))
                         .foregroundStyle(muted)
                     Text(payload.timeFormatted)
-                        .font(.system(size: 28, weight: .semibold, design: .monospaced))
+                        .font(.custom("CourierNewPS-BoldMT", size: 28))
                         .foregroundStyle(ink)
                 }
 
@@ -84,11 +84,11 @@ struct ShareCardView: View {
 
             HStack {
                 Text("Best \(payload.bestScore)  ·  \(payload.bestTimeFormatted)")
-                    .font(.system(size: 12, weight: .medium, design: .monospaced))
+                    .font(.custom("CourierNewPSMT", size: 12))
                     .foregroundStyle(muted)
                 Spacer()
                 Text("kickit")
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .font(.custom("CourierNewPS-BoldMT", size: 12))
                     .foregroundStyle(ink)
             }
         }
@@ -134,7 +134,7 @@ struct ShareCardShareSheet: View {
                             preview: SharePreview("kickit.", image: Image(uiImage: renderedImage))
                         ) {
                             Text("Share card")
-                                .font(.system(size: 16, weight: .semibold, design: .monospaced))
+                                .font(.custom("CourierNewPS-BoldMT", size: 16))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 16)
                                 .foregroundStyle(Color(red: 0.97, green: 0.96, blue: 0.94))
@@ -144,7 +144,7 @@ struct ShareCardShareSheet: View {
                     }
 
                     Button("Close") { dismiss() }
-                        .font(.system(size: 14, weight: .medium, design: .monospaced))
+                        .font(.custom("CourierNewPSMT", size: 14))
                         .foregroundStyle(Color(red: 0.42, green: 0.42, blue: 0.40))
                         .padding(.bottom, 8)
 
@@ -154,7 +154,7 @@ struct ShareCardShareSheet: View {
                             NotificationCenter.default.post(name: .requestReturnToMainMenu, object: nil)
                         }
                     }
-                    .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                    .font(.custom("CourierNewPS-BoldMT", size: 14))
                     .foregroundStyle(Color(red: 0.10, green: 0.10, blue: 0.10))
                     .padding(.bottom, 24)
                 }
@@ -172,11 +172,11 @@ struct ShareCardShareSheet: View {
                             NotificationCenter.default.post(name: .requestReturnToMainMenu, object: nil)
                         }
                     }
-                    .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                    .font(.custom("CourierNewPS-BoldMT", size: 15))
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
-                        .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                        .font(.custom("CourierNewPS-BoldMT", size: 15))
                 }
             }
         }

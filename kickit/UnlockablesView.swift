@@ -50,12 +50,12 @@ struct UnlockablesView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Menu") { dismiss() }
-                        .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                        .font(.custom("CourierNewPS-BoldMT", size: 15))
                         .foregroundStyle(ink)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
-                        .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                        .font(.custom("CourierNewPS-BoldMT", size: 15))
                         .foregroundStyle(ink)
                 }
             }
@@ -66,10 +66,10 @@ struct UnlockablesView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("kickit.")
-                .font(.system(size: 34, weight: .bold, design: .monospaced))
+                .font(.custom("CourierNewPS-BoldMT", size: 34))
                 .foregroundStyle(ink)
             Text("Unlocks")
-                .font(.system(size: 14, weight: .medium, design: .monospaced))
+                .font(.custom("CourierNewPSMT", size: 14))
                 .tracking(1.4)
                 .textCase(.uppercase)
                 .foregroundStyle(muted)
@@ -89,10 +89,10 @@ struct UnlockablesView: View {
     private func stat(title: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .font(.custom("CourierNewPSMT", size: 11))
                 .foregroundStyle(muted)
             Text(value)
-                .font(.system(size: 16, weight: .semibold, design: .monospaced))
+                .font(.custom("CourierNewPS-BoldMT", size: 16))
                 .foregroundStyle(ink)
         }
     }
@@ -131,7 +131,7 @@ struct UnlockablesView: View {
                 } label: {
                     row(
                         leading: Image(systemName: unlocked ? "music.note" : "lock")
-                            .font(.system(size: 18, weight: .medium))
+                            .font(.custom("CourierNewPSMT", size: 18))
                             .frame(width: 28),
                         title: track.name,
                         subtitle: unlocked ? (track.resourceName ?? "Silent") : track.unlockHint,
@@ -160,10 +160,10 @@ struct UnlockablesView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
-                    .font(.system(size: 18, weight: .semibold, design: .serif))
+                    .font(.custom("CourierNewPS-BoldMT", size: 18))
                     .foregroundStyle(ink.opacity(locked ? 0.4 : 1))
                 Text(subtitle)
-                    .font(.system(size: 12, weight: .regular, design: .monospaced))
+                    .font(.custom("CourierNewPSMT", size: 12))
                     .foregroundStyle(muted)
             }
 
@@ -171,13 +171,13 @@ struct UnlockablesView: View {
 
             if selected && !locked {
                 Text("Selected")
-                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .font(.custom("CourierNewPS-BoldMT", size: 11))
                     .tracking(0.8)
                     .textCase(.uppercase)
                     .foregroundStyle(ink)
             } else if locked {
                 Text("Locked")
-                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .font(.custom("CourierNewPSMT", size: 11))
                     .tracking(0.8)
                     .textCase(.uppercase)
                     .foregroundStyle(muted.opacity(0.8))
