@@ -7,45 +7,47 @@
 
 import SpriteKit
 
+extension Notification.Name {
+    static let showUnlockables = Notification.Name("showUnlockables")
+    static let showMenu = Notification.Name("showMenu")
+}
+
 class MainMenuScene: SKScene {
 
-    override func didMove(to view: SKView) {
-        backgroundColor = .black
+    private let cream = UIColor(red: 0.97, green: 0.96, blue: 0.94, alpha: 1)
+    private let ink = UIColor(white: 0.12, alpha: 1)
+    private let muted = UIColor(white: 0.45, alpha: 1)
+    private let accent = UIColor(red: 0.12, green: 0.45, blue: 0.28, alpha: 1)
 
-        // Create the title label
+    override func didMove(to view: SKView) {
+        backgroundColor = cream
+        removeAllChildren()
+
         let titleLabel = SKLabelNode(text: "kickit.")
-        titleLabel.fontName = "CourierNewPS-BoldMT"
-        titleLabel.fontSize = 35
-        titleLabel.fontColor = .white
-        titleLabel.position = CGPoint(x: size.width / 2, y: size.height / 2 + 100)
+        titleLabel.fontName = "Georgia-Bold"
+        titleLabel.fontSize = 42
+        titleLabel.fontColor = ink
+        titleLabel.position = CGPoint(x: size.width / 2, y: size.height / 2 + 120)
         addChild(titleLabel)
 
-        // Create the subtitle
         let subtitleLabel = SKLabelNode(text: "chase the money")
         subtitleLabel.fontName = "CourierNewPS-BoldMT"
-        subtitleLabel.fontSize = 20
-        subtitleLabel.fontColor = .green
-        subtitleLabel.position = CGPoint(x: size.width / 2, y: size.height / 2 + 80)
+        subtitleLabel.fontSize = 14
+        subtitleLabel.fontColor = accent
+        subtitleLabel.position = CGPoint(x: size.width / 2, y: size.height / 2 + 88)
         addChild(subtitleLabel)
 
-        // Create the Play button
-        let playButton = createButton(withText: "play", name: "playButton", position: CGPoint(x: size.width / 2, y: size.height / 2))
-        addChild(playButton)
-
-        // Create the About button
-        let aboutButton = createButton(withText: "about", name: "aboutButton", position: CGPoint(x: size.width / 2, y: size.height / 2 - 60))
-        addChild(aboutButton)
-
-        // Create the High Scores button
-        let highScoresButton = createButton(withText: "high scores", name: "highScoresButton", position: CGPoint(x: size.width / 2, y: size.height / 2 - 120))
-        addChild(highScoresButton)
+        addChild(createButton(withText: "play", name: "playButton", position: CGPoint(x: size.width / 2, y: size.height / 2 + 20)))
+        addChild(createButton(withText: "unlocks", name: "unlocksButton", position: CGPoint(x: size.width / 2, y: size.height / 2 - 40)))
+        addChild(createButton(withText: "high scores", name: "highScoresButton", position: CGPoint(x: size.width / 2, y: size.height / 2 - 100)))
+        addChild(createButton(withText: "about", name: "aboutButton", position: CGPoint(x: size.width / 2, y: size.height / 2 - 160)))
     }
 
     private func createButton(withText text: String, name: String, position: CGPoint) -> SKLabelNode {
         let button = SKLabelNode(text: text)
         button.fontName = "CourierNewPS-BoldMT"
-        button.fontSize = 20
-        button.fontColor = .darkGray
+        button.fontSize = 18
+        button.fontColor = ink
         button.position = position
         button.name = name
         return button
@@ -57,46 +59,57 @@ class MainMenuScene: SKScene {
         let nodes = nodes(at: location)
 
         for node in nodes {
-            if node.name == "playButton" {
-                view?.presentScene(GameScene(gameCenterManager: GameCenterManager()), transition: .flipHorizontal(withDuration: 0.5))
-            } else if node.name == "aboutButton" {
-                showAlert(withTitle: "about", message:
-                """
+            switch node.name {
+            case "playButton":
+                let game = GameScene(gameCenterManager: GameCenterManager.shared)
+                game.size = size
+                game.scaleMode = .resizeFill
+                view?.presentScene(game, transition: .fade(withDuration: 0.4))
+
+            case "unlocksButton":
+                NotificationCenter.default.post(name: .showUnlockables, object: nil)
+
+            case "aboutButton":
+                showAlert(
+                    withTitle: "about",
+                    message: """
                     thank you for your support.
 
-                this game is a friendly reminder to chase a check and avoid distractions :)
+                    this game is a friendly reminder to chase a check and avoid distractions :)
 
-                1) tap where you want to go on screen...
+                    1) tap where you want to go on screen...
 
-                2) kick it from the opps
+                    2) kick it from the opps
 
-                3) get the munyun...
+                    3) get the munyun...
 
-                hint: try to get the opps to collide.
+                    hint: try to get the opps to collide.
 
-                oh & $happybirthdaymyles if you wanna buy me coffee lol
+                    oh & $happybirthdaymyles if you wanna buy me coffee lol
 
-                developed by @visionsofbillions
+                    developed by @visionsofbillions
 
-                bro @jptrsick produced the music
-                """
+                    bro @jptrsick produced the music
+                    """
                 )
-            } else if node.name == "highScoresButton" {
 
+            case "highScoresButton":
+                let scores = HighscoreScene(size: size)
+                scores.scaleMode = .resizeFill
+                view?.presentScene(scores, transition: .fade(withDuration: 0.35))
 
-                if (view?.window?.rootViewController) != nil {
-                    GameCenterManager.shared.showLeaderboard(for: "002")
-                }
+            default:
+                break
             }
         }
     }
-    
+
     private func showAlert(withTitle title: String, message: String) {
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "OK", style: .default, handler: nil))
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
 
         if let viewController = view?.window?.rootViewController {
-            viewController.present(alert, animated: true, completion: nil)
+            viewController.present(alert, animated: true)
         }
     }
 }

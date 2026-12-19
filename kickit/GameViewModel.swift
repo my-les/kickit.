@@ -142,7 +142,15 @@ class GameViewModel: ObservableObject {
 
     private func getGameOverTitleAndMessage() -> (String, String) {
         let elapsedSeconds = Int(elapsedTime) % 60
-        setBestTime(with: elapsedTimeFormatted)
+        // Survival: longer elapsed time is better (do not overwrite with shorter runs).
+        let stored = UserDefaults.standard.double(forKey: "bestTimeInterval")
+        if elapsedTime > stored {
+            UserDefaults.standard.set(elapsedTime, forKey: "bestTimeInterval")
+            UserDefaults.standard.set(elapsedTimeFormatted, forKey: "bestTime")
+            bestTime = "Best Time: \(elapsedTimeFormatted)"
+        } else if let legacy = UserDefaults.standard.string(forKey: "bestTime") {
+            bestTime = "Best Time: \(legacy)"
+        }
 
         switch elapsedSeconds {
         case 0..<10: return ("Try again 😂", "Seriously, you need more practice 😒")
@@ -154,10 +162,6 @@ class GameViewModel: ObservableObject {
 
     private func centerPlayerView() {
         playerPosition = CGPoint(x: UIScreen.main.bounds.midX, y: UIScreen.main.bounds.midY)
-    }
-
-    private func setBestTime(with time: String) {
-        UserDefaults.standard.set(time, forKey: "bestTime")
     }
 
     private func getBestTime() {

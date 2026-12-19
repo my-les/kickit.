@@ -76,7 +76,7 @@ class GameScene: SKScene {
         playBackgroundMusic()
         setupPauseButton()
 
-        bestScore = UserDefaults.standard.integer(forKey: "bestScore")
+        bestScore = ProgressionStore.shared.bestScore
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -115,9 +115,18 @@ class GameScene: SKScene {
     }
 
     private func setupPlayer() {
-        player = SKLabelNode(text: "🥷🏾") // Ninja emoji
+        let character = ProgressionStore.shared.selectedCharacter
+        // Emoji skins by default; set PlayableCharacter.spriteAssetName for custom art.
+        player = SKLabelNode(text: character.emoji)
         player.fontSize = 18
         player.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        if let asset = character.spriteAssetName, UIImage(named: asset) != nil {
+            let sprite = SKSpriteNode(imageNamed: asset)
+            sprite.size = CGSize(width: 28, height: 28)
+            sprite.zPosition = 1
+            player.addChild(sprite)
+            player.text = ""
+        }
         addChild(player)
     }
 
@@ -226,6 +235,13 @@ class GameScene: SKScene {
         levelLabel.fontColor = .white
         levelLabel.horizontalAlignmentMode = .right
         addChild(levelLabel)
+
+        bestTimeLabel = SKLabelNode(text: "Best: \(ProgressionStore.shared.bestTimeFormatted)")
+        bestTimeLabel.position = CGPoint(x: size.width / 2, y: size.height - 115)
+        bestTimeLabel.fontName = "CourierNewPS-BoldMT"
+        bestTimeLabel.fontSize = 12
+        bestTimeLabel.fontColor = .lightGray
+        addChild(bestTimeLabel)
     }
 
     private func prepareGame() {
@@ -235,6 +251,7 @@ class GameScene: SKScene {
         clockLabel.text = "00:00.000"
         score = 0
         scoreLabel.text = "Score: 0"
+        bestTimeLabel?.text = "Best: \(ProgressionStore.shared.bestTimeFormatted)"
         tapToStartLabel.isHidden = false
         setupHearts()
 
@@ -321,90 +338,76 @@ class GameScene: SKScene {
         gameState = .gameOver
         removeAction(forKey: "enemyGenerator")
 
-        let formattedElapsedTime = format(timeInterval: elapsedTime)
-        let currentBestTime = UserDefaults.standard.string(forKey: "bestTime") ?? "99:99.999"
+        let result = ProgressionStore.shared.recordRun(score: score, time: elapsedTime)
+        bestScore = result.isNewBestScore ? score : ProgressionStore.shared.bestScore
+        bestTimeLabel?.text = "Best: \(ProgressionStore.shared.bestTimeFormatted)"
 
-        if formattedElapsedTime < currentBestTime {
-            UserDefaults.standard.set(formattedElapsedTime, forKey: "bestTime")
-            bestTimeLabel?.text = "Best Time: \(formattedElapsedTime)"
-            
-            // Report best time to Game Center
+        // Only push new personal bests to Game Center (queued if not authenticated yet).
+        if result.isNewBestTime {
             GameCenterManager.shared.reportBestTime(elapsedTime)
         }
-
-        let currentBestScore = UserDefaults.standard.integer(forKey: "bestScore")
-        if score > currentBestScore {
-            UserDefaults.standard.set(score, forKey: "bestScore")
-            bestScoreLabel?.text = "Best Score: \(score)"
-
-            // Report best score to Game Center
+        if result.isNewBestScore {
             GameCenterManager.shared.reportBestScore(score)
         }
 
-        showAlert()
-        showShareSheet(with: score) // Show the share sheet after the game over alert
-
+        showAlert(runResult: result)
         prepareGame()
     }
 
-    private func reportScoreToGameCenter(_ score: Int) {
-        guard let gameCenterManager = gameCenterManager, gameCenterManager.isAuthenticated else { return }
+    private func showAlert(runResult: RunResult) {
+        guard let root = self.view?.window?.rootViewController else { return }
 
-        GKLeaderboard.submitScore(score, context: 0, player: GKLocalPlayer.local, leaderboardIDs: ["002"]) { error in
-            if let error = error {
-                print("Error submitting score to Game Center: \(error.localizedDescription)")
-            } else {
-                print("Score submitted successfully to Game Center!")
+        var presenter = root
+        while let presented = presenter.presentedViewController {
+            presenter = presented
+        }
+
+        let bestLine = "Best score: \(ProgressionStore.shared.bestScore)\nBest time: \(ProgressionStore.shared.bestTimeFormatted)"
+        var message = "Your score: \(runResult.score)\nTime: \(format(timeInterval: runResult.time))\n\(bestLine)"
+        if !runResult.newlyUnlockedIDs.isEmpty {
+            message += "\n\nNew unlock\(runResult.newlyUnlockedIDs.count > 1 ? "s" : "") ready in Unlocks."
+        }
+
+        let title = runResult.isPersonalBest ? "Personal Best" : "Crashed Out"
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+
+        let payload = ShareCardPayload(
+            score: runResult.score,
+            timeFormatted: ProgressionStore.format(timeInterval: runResult.time),
+            bestScore: ProgressionStore.shared.bestScore,
+            bestTimeFormatted: ProgressionStore.shared.bestTimeFormatted,
+            isNewBestScore: runResult.isNewBestScore,
+            isNewBestTime: runResult.isNewBestTime
+        )
+
+        let shareAction = UIAlertAction(title: "Share Card", style: .default) { _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                NotificationCenter.default.post(name: .presentShareCard, object: payload)
             }
         }
-    }
 
-    private func showAlert() {
-        if let viewController = self.view?.window?.rootViewController {
-            let alert = UIAlertController(
-                title: "Crashed Out 😪",
-                message: "Your score: \(score)\nBest score: \(UserDefaults.standard.integer(forKey: "bestScore"))\nTime: \(format(timeInterval: elapsedTime))",
-                preferredStyle: .alert
-            )
-
-            let restartAction = UIAlertAction(title: "Try Again Lil Twin", style: .default) { _ in
-                self.startGame()
-            }
-
-            let shareScore = score  // Capture the score value at this point
-            let shareAction = UIAlertAction(title: "Share Score", style: .default) { _ in
-                let gameLink = "https://apps.apple.com/app/kickit/id1254777556"  // Replace with your game's App Store link
-                let textToShare = "I just scored \(shareScore) points in the game slim! Can you beat that? Check out the game here: \(gameLink)"
-                let activityViewController = UIActivityViewController(activityItems: [textToShare], applicationActivities: nil)
-                viewController.present(activityViewController, animated: true, completion: nil)
-            }
-            let mainMenuAction = UIAlertAction(title: "Main Menu", style: .default) { _ in
-                self.returnToMainMenu()
-            }
-
-
-            alert.addAction(restartAction)
-            alert.addAction(shareAction)
-            alert.addAction(mainMenuAction)
-            viewController.present(alert, animated: true, completion: nil)
+        let retryAction = UIAlertAction(title: "Try Again", style: .default) { _ in
+            self.startGame()
         }
-    }
 
-    private func showShareSheet(with score: Int) {
-        let textToShare = "I just scored \(score) points in the game! Can you beat that?"
-        let activityViewController = UIActivityViewController(activityItems: [textToShare], applicationActivities: nil)
+        alert.addAction(shareAction)
+        alert.addAction(retryAction)
+        alert.addAction(UIAlertAction(title: "Main Menu", style: .default) { _ in
+            self.returnToMainMenu()
+        })
 
-        // Ensure that the share sheet is presented on the main thread
-        DispatchQueue.main.async {
-            if let viewController = self.view?.window?.rootViewController {
-                viewController.present(activityViewController, animated: true, completion: nil)
-            }
+        // Prefer sharing on a new personal best.
+        if runResult.isPersonalBest {
+            alert.preferredAction = shareAction
         }
+
+        presenter.present(alert, animated: true)
     }
 
     private func returnToMainMenu() {
-        let mainMenuScene = MainMenuScene(size: view!.bounds.size)
-        view?.presentScene(mainMenuScene, transition: .flipHorizontal(withDuration: 0.5))
+        let mainMenuScene = MainMenuScene(size: size)
+        mainMenuScene.scaleMode = .resizeFill
+        view?.presentScene(mainMenuScene, transition: .fade(withDuration: 0.4))
     }
 
     private func generateEnemies(for level: Int) {
@@ -616,14 +619,22 @@ class GameScene: SKScene {
     }
 
     private func playBackgroundMusic() {
-        if let musicURL = Bundle.main.url(forResource: "backgroundMusic", withExtension: "mp3") {
-            do {
-                backgroundMusicPlayer = try AVAudioPlayer(contentsOf: musicURL)
-                backgroundMusicPlayer?.numberOfLoops = -1 // Loop indefinitely
-                backgroundMusicPlayer?.play()
-            } catch {
-                print("Could not load background music: \(error)")
-            }
+        backgroundMusicPlayer?.stop()
+        backgroundMusicPlayer = nil
+
+        let track = ProgressionStore.shared.selectedMusicTrack
+        guard let resource = track.resourceName,
+              let musicURL = Bundle.main.url(forResource: resource, withExtension: track.fileExtension) else {
+            print("No music resource for track \(track.id)")
+            return
+        }
+
+        do {
+            backgroundMusicPlayer = try AVAudioPlayer(contentsOf: musicURL)
+            backgroundMusicPlayer?.numberOfLoops = -1
+            backgroundMusicPlayer?.play()
+        } catch {
+            print("Could not load background music: \(error)")
         }
     }
 

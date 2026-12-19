@@ -126,9 +126,12 @@ class GameScene: SKScene {
     private func gameOver() {
 
 
-        let bestTime = UserDefaults.standard.string(forKey: "bestTime") ?? "00:00.000"
-        if format(timeInterval: elapsedTime) < bestTime {
-            UserDefaults.standard.set(format(timeInterval: elapsedTime), forKey: "bestTime")
+        // Survival: longer time is better. Prefer numeric interval over string compare.
+        let formatted = format(timeInterval: elapsedTime)
+        let previous = UserDefaults.standard.double(forKey: "bestTimeInterval")
+        if elapsedTime > previous {
+            UserDefaults.standard.set(elapsedTime, forKey: "bestTimeInterval")
+            UserDefaults.standard.set(formatted, forKey: "bestTime")
         }
 
         gameState = .gameOver
