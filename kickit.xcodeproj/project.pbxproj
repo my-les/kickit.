@@ -24,6 +24,10 @@
 		31A27C2B2C64319900448DB9 /* GameCenterManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31A27C2A2C64319900448DB9 /* GameCenterManager.swift */; };
 		31AC8B122C89465B005B4BB3 /* money.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 31AC8B112C89465B005B4BB3 /* money.mp3 */; };
 		31AC8B142C8946C4005B4BB3 /* opp.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 31AC8B132C8946C4005B4BB3 /* opp.mp3 */; };
+		A10000012C9A000100000002 /* ProgressionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000012C9A000100000001 /* ProgressionStore.swift */; };
+		A10000012C9A000100000004 /* UnlockablesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000012C9A000100000003 /* UnlockablesView.swift */; };
+		A10000012C9A000100000006 /* ShareCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000012C9A000100000005 /* ShareCardView.swift */; };
+		A10000012C9A000100000008 /* ssstik.io_1707009166623.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = A10000012C9A000100000007 /* ssstik.io_1707009166623.mp3 */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -46,6 +50,10 @@
 		31A27C2A2C64319900448DB9 /* GameCenterManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCenterManager.swift; sourceTree = "<group>"; };
 		31AC8B112C89465B005B4BB3 /* money.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = money.mp3; sourceTree = "<group>"; };
 		31AC8B132C8946C4005B4BB3 /* opp.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = opp.mp3; sourceTree = "<group>"; };
+		A10000012C9A000100000001 /* ProgressionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressionStore.swift; sourceTree = "<group>"; };
+		A10000012C9A000100000003 /* UnlockablesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnlockablesView.swift; sourceTree = "<group>"; };
+		A10000012C9A000100000005 /* ShareCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareCardView.swift; sourceTree = "<group>"; };
+		A10000012C9A000100000007 /* ssstik.io_1707009166623.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = "ssstik.io_1707009166623.mp3"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -86,11 +94,15 @@
 				315D3E5D2C863BD200463A8F /* Launch Screen.storyboard */,
 				31858E6C2C466135008864A6 /* Hashable.swift */,
 				31A27C2A2C64319900448DB9 /* GameCenterManager.swift */,
+				A10000012C9A000100000001 /* ProgressionStore.swift */,
+				A10000012C9A000100000003 /* UnlockablesView.swift */,
+				A10000012C9A000100000005 /* ShareCardView.swift */,
 				31858E6A2C465755008864A6 /* GameScene.swift */,
 				3133F4AA2C841E4800F7B9CF /* HighscoreScene.swift */,
 				315D3E5B2C85B96900463A8F /* Gif+UIImage.swift */,
 				31858E5C2C4483DB008864A6 /* Assets.xcassets */,
 				318B6E212C58282700935D23 /* backgroundMusic.mp3 */,
+				A10000012C9A000100000007 /* ssstik.io_1707009166623.mp3 */,
 				315D3E572C85B8BF00463A8F /* splash.gif */,
 				31AC8B112C89465B005B4BB3 /* money.mp3 */,
 				31AC8B132C8946C4005B4BB3 /* opp.mp3 */,
@@ -174,6 +186,7 @@
 				31858E5D2C4483DB008864A6 /* Assets.xcassets in Resources */,
 				315D3E5E2C863BD200463A8F /* Launch Screen.storyboard in Resources */,
 				318B6E222C58282800935D23 /* backgroundMusic.mp3 in Resources */,
+				A10000012C9A000100000008 /* ssstik.io_1707009166623.mp3 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -187,6 +200,9 @@
 				315D3E5C2C85B96900463A8F /* Gif+UIImage.swift in Sources */,
 				315D3E5A2C85B90100463A8F /* SplashScreen.swift in Sources */,
 				31A27C2B2C64319900448DB9 /* GameCenterManager.swift in Sources */,
+				A10000012C9A000100000002 /* ProgressionStore.swift in Sources */,
+				A10000012C9A000100000004 /* UnlockablesView.swift in Sources */,
+				A10000012C9A000100000006 /* ShareCardView.swift in Sources */,
 				31351A1B2C6AB4EF006B0936 /* MainMenu.swift in Sources */,
 				31858E5B2C4483D7008864A6 /* ContentView.swift in Sources */,
 				31858E6D2C466136008864A6 /* Hashable.swift in Sources */,
@@ -325,7 +341,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = kickit/kickit.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"kickit/Preview Content\"";
 				DEVELOPMENT_TEAM = 7PJNZT4YR2;
 				ENABLE_PREVIEWS = YES;
@@ -341,7 +357,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.1;
+				MARKETING_VERSION = 4.2;
 				PRODUCT_BUNDLE_IDENTIFIER = ysdwysd;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -357,7 +373,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = kickit/kickit.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_ASSET_PATHS = "\"kickit/Preview Content\"";
 				DEVELOPMENT_TEAM = 7PJNZT4YR2;
 				ENABLE_PREVIEWS = YES;
@@ -373,7 +389,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 4.1;
+				MARKETING_VERSION = 4.2;
 				PRODUCT_BUNDLE_IDENTIFIER = ysdwysd;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

@@ -7,12 +7,18 @@
 
 import SpriteKit
 
+extension Notification.Name {
+    static let showUnlockables = Notification.Name("showUnlockables")
+    static let showMenu = Notification.Name("showMenu")
+}
+
 class MainMenuScene: SKScene {
 
     override func didMove(to view: SKView) {
         backgroundColor = .black
+        removeAllChildren()
 
-        // Create the title label
+        // Create the title label (original styling)
         let titleLabel = SKLabelNode(text: "kickit.")
         titleLabel.fontName = "CourierNewPS-BoldMT"
         titleLabel.fontSize = 35
@@ -20,7 +26,7 @@ class MainMenuScene: SKScene {
         titleLabel.position = CGPoint(x: size.width / 2, y: size.height / 2 + 100)
         addChild(titleLabel)
 
-        // Create the subtitle
+        // Create the subtitle (original styling)
         let subtitleLabel = SKLabelNode(text: "chase the money")
         subtitleLabel.fontName = "CourierNewPS-BoldMT"
         subtitleLabel.fontSize = 20
@@ -32,13 +38,17 @@ class MainMenuScene: SKScene {
         let playButton = createButton(withText: "play", name: "playButton", position: CGPoint(x: size.width / 2, y: size.height / 2))
         addChild(playButton)
 
-        // Create the About button
-        let aboutButton = createButton(withText: "about", name: "aboutButton", position: CGPoint(x: size.width / 2, y: size.height / 2 - 60))
-        addChild(aboutButton)
+        // Unlocks (new) — same button style as the original menu
+        let unlocksButton = createButton(withText: "unlocks", name: "unlocksButton", position: CGPoint(x: size.width / 2, y: size.height / 2 - 60))
+        addChild(unlocksButton)
 
         // Create the High Scores button
         let highScoresButton = createButton(withText: "high scores", name: "highScoresButton", position: CGPoint(x: size.width / 2, y: size.height / 2 - 120))
         addChild(highScoresButton)
+
+        // Create the About button
+        let aboutButton = createButton(withText: "about", name: "aboutButton", position: CGPoint(x: size.width / 2, y: size.height / 2 - 180))
+        addChild(aboutButton)
     }
 
     private func createButton(withText text: String, name: String, position: CGPoint) -> SKLabelNode {
@@ -57,46 +67,60 @@ class MainMenuScene: SKScene {
         let nodes = nodes(at: location)
 
         for node in nodes {
-            if node.name == "playButton" {
-                view?.presentScene(GameScene(gameCenterManager: GameCenterManager()), transition: .flipHorizontal(withDuration: 0.5))
-            } else if node.name == "aboutButton" {
-                showAlert(withTitle: "about", message:
-                """
+            switch node.name {
+            case "playButton":
+                let game = GameScene(gameCenterManager: GameCenterManager.shared)
+                game.size = size
+                game.scaleMode = .resizeFill
+                view?.presentScene(game, transition: .flipHorizontal(withDuration: 0.5))
+
+            case "unlocksButton":
+                NotificationCenter.default.post(name: .showUnlockables, object: nil)
+
+            case "aboutButton":
+                showAlert(
+                    withTitle: "about",
+                    message: """
                     thank you for your support.
 
-                this game is a friendly reminder to chase a check and avoid distractions :)
+                    this game is a friendly reminder to chase a check and avoid distractions :)
 
-                1) tap where you want to go on screen...
+                    1) tap where you want to go on screen...
 
-                2) kick it from the opps
+                    2) kick it from the opps
 
-                3) get the munyun...
+                    3) get the munyun...
 
-                hint: try to get the opps to collide.
+                    hint: try to get the opps to collide.
 
-                oh & $happybirthdaymyles if you wanna buy me coffee lol
+                    oh & $happybirthdaymyles if you wanna buy me coffee lol
 
-                developed by @visionsofbillions
+                    developed by @visionsofbillions
 
-                bro @jptrsick produced the music
-                """
+                    bro @jptrsick produced the music
+                    """
                 )
-            } else if node.name == "highScoresButton" {
 
+            case "highScoresButton":
+                let scores = HighscoreScene(size: size)
+                scores.scaleMode = .resizeFill
+                view?.presentScene(scores, transition: .flipHorizontal(withDuration: 0.5))
 
-                if (view?.window?.rootViewController) != nil {
-                    GameCenterManager.shared.showLeaderboard(for: "002")
-                }
+            default:
+                break
             }
         }
     }
-    
+
     private func showAlert(withTitle title: String, message: String) {
         let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "OK", style: .default, handler: nil))
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
 
-        if let viewController = view?.window?.rootViewController {
-            viewController.present(alert, animated: true, completion: nil)
+        guard let root = view?.window?.rootViewController else { return }
+        var presenter = root
+        while let presented = presenter.presentedViewController {
+            presenter = presented
         }
+        presenter.present(alert, animated: true)
     }
 }
