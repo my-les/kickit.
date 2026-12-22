@@ -414,7 +414,7 @@ class GameScene: SKScene {
         dim.name = "pauseDim"
         overlay.addChild(dim)
 
-        let pausedLabel = SKLabelNode(text: "PAUSED")
+        let pausedLabel = SKLabelNode(text: "Pause")
         pausedLabel.fontName = "CourierNewPS-BoldMT"
         pausedLabel.fontSize = 40
         pausedLabel.fontColor = .white
