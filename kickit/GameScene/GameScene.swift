@@ -485,6 +485,83 @@ class GameScene: SKScene {
         menuButton.zPosition = 10_000
     }
 
+    private func gameOver() {
+        gameState = .gameOver
+        removeAction(forKey: "enemyGenerator")
+
+        // Clear any pause freeze so the game-over alert / share flow can run cleanly.
+        isGamePaused = false
+        self.speed = 1
+        physicsWorld.speed = 1
+        self.isPaused = false
+        childNode(withName: "pausedOverlay")?.removeFromParent()
+
+        let result = ProgressionStore.shared.recordRun(score: score, time: elapsedTime)
+        bestScore = result.isNewBestScore ? score : ProgressionStore.shared.bestScore
+        bestTimeLabel?.text = "Best: \(ProgressionStore.shared.bestTimeFormatted)"
+
+        // Only push new personal bests to Game Center (queued if not authenticated yet).
+        if result.isNewBestTime {
+            GameCenterManager.shared.reportBestTime(elapsedTime)
+        }
+        if result.isNewBestScore {
+            GameCenterManager.shared.reportBestScore(score)
+        }
+
+        showAlert(runResult: result)
+        prepareGame()
+    }
+
+    private func showAlert(runResult: RunResult) {
+        guard let root = self.view?.window?.rootViewController else { return }
+
+        var presenter = root
+        while let presented = presenter.presentedViewController {
+            presenter = presented
+        }
+
+        let bestLine = "Best score: \(ProgressionStore.shared.bestScore)\nBest time: \(ProgressionStore.shared.bestTimeFormatted)"
+        var message = "Your score: \(runResult.score)\nTime: \(format(timeInterval: runResult.time))\n\(bestLine)"
+        if !runResult.newlyUnlockedIDs.isEmpty {
+            message += "\n\nNew unlock\(runResult.newlyUnlockedIDs.count > 1 ? "s" : "") ready in Unlocks."
+        }
+
+        let title = runResult.isPersonalBest ? "Personal Best" : "Crashed Out"
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+
+        let payload = ShareCardPayload(
+            score: runResult.score,
+            timeFormatted: ProgressionStore.format(timeInterval: runResult.time),
+            bestScore: ProgressionStore.shared.bestScore,
+            bestTimeFormatted: ProgressionStore.shared.bestTimeFormatted,
+            isNewBestScore: runResult.isNewBestScore,
+            isNewBestTime: runResult.isNewBestTime
+        )
+
+        let shareAction = UIAlertAction(title: "Share Card", style: .default) { _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                NotificationCenter.default.post(name: .presentShareCard, object: payload)
+            }
+        }
+
+        let retryAction = UIAlertAction(title: "Try Again", style: .default) { _ in
+            self.startGame()
+        }
+
+        alert.addAction(shareAction)
+        alert.addAction(retryAction)
+        alert.addAction(UIAlertAction(title: "Main Menu", style: .default) { _ in
+            self.returnToMainMenu()
+        })
+
+        // Prefer sharing on a new personal best.
+        if runResult.isPersonalBest {
+            alert.preferredAction = shareAction
+        }
+
+        presenter.present(alert, animated: true)
+    }
+
     private func returnToMainMenu() {
         isGamePaused = false
         self.speed = 1
